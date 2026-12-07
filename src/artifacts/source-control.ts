@@ -36,6 +36,21 @@ type ArtifactsRepoReader = {
   readTree(hash: string): Promise<ArtifactsTreeEntry[] | null>;
 };
 
+function literalParentPaths(paths: string[]): Set<string> | undefined {
+  // The shared matcher treats * and ** as wildcards, so keep the full walk
+  // when any input is a glob.
+  if (paths.some((path) => path.includes('*'))) {
+    return undefined;
+  }
+  const parents = new Set<string>();
+  for (const path of paths) {
+    for (let i = path.indexOf('/'); i !== -1; i = path.indexOf('/', i + 1)) {
+      parents.add(path.slice(0, i));
+    }
+  }
+  return parents;
+}
+
 export class CloudflareArtifactsSourceControlProvider extends SourceControlProvider<CloudflareArtifacts> {
   constructor(
     private readonly env: Pick<Bindings, 'ARTIFACTS' | 'CLOUDFLARE_ACCOUNT_ID'>,
@@ -77,7 +92,7 @@ export class CloudflareArtifactsSourceControlProvider extends SourceControlProvi
   }
 
   /**
-   * Walks the commit tree and returns matching immutable blob hashes. Returns
+   * Reads matching immutable blob hashes from the commit tree. Returns
    * null when the untyped binding reads are unavailable so the runner can
    * safely bypass its cache.
    */
@@ -95,19 +110,23 @@ export class CloudflareArtifactsSourceControlProvider extends SourceControlProvi
       if (!commit) {
         throw new Error(`Artifacts commit not found: ${source.sha}`);
       }
-      const tree = await this.walkTree(repo, commit.treeHash, '');
+      const tree = await this.walkTree(
+        repo,
+        commit.treeHash,
+        '',
+        literalParentPaths(paths)
+      );
       return matchSourceControlTreeBlobs(tree, paths);
     } catch {
       return null;
     }
   }
 
-  // Walk the complete tree before filtering so glob patterns such as
-  // `packages/**` can match files at any depth.
   private async walkTree(
     repo: ArtifactsRepoReader,
     treeHash: string,
-    prefix: string
+    prefix: string,
+    parents: ReadonlySet<string> | undefined
   ): Promise<SourceControlTreeBlob[]> {
     const entries = await repo.readTree(treeHash);
     if (!entries) {
@@ -118,10 +137,13 @@ export class CloudflareArtifactsSourceControlProvider extends SourceControlProvi
     const blobs: SourceControlTreeBlob[] = [];
     for (const entry of entries) {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-      if (entry.type === 'tree') {
-        blobs.push(...(await this.walkTree(repo, entry.hash, path)));
-      } else if (entry.type === 'blob') {
+      if (entry.type === 'blob') {
         blobs.push({ path, sha: entry.hash });
+      } else if (
+        entry.type === 'tree' &&
+        (parents === undefined || parents.has(path))
+      ) {
+        blobs.push(...(await this.walkTree(repo, entry.hash, path, parents)));
       }
     }
     return blobs;

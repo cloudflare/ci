@@ -143,6 +143,93 @@ describe('CloudflareArtifactsSourceControlProvider', () => {
     expect(readCommit).toHaveBeenCalledWith('commit-sha');
   });
 
+  it('reads only the ancestor trees of literal cache inputs', async () => {
+    const unrelated = Array.from({ length: 950 }, (_, index) => ({
+      name: `unrelated-${index}`,
+      hash: `tree-unrelated-${index}`,
+      mode: '040000',
+      type: 'tree',
+    }));
+    const readCommit = vi.fn().mockResolvedValue({ treeHash: 'root-tree' });
+    const readTree = vi.fn(async (hash: string) => {
+      switch (hash) {
+        case 'root-tree':
+          return [
+            {
+              name: 'bun.lock',
+              hash: 'blob-lock',
+              mode: '100644',
+              type: 'blob',
+            },
+            {
+              name: 'packages',
+              hash: 'tree-packages',
+              mode: '040000',
+              type: 'tree',
+            },
+            ...unrelated,
+          ];
+        case 'tree-packages':
+          return [
+            { name: 'app', hash: 'tree-app', mode: '040000', type: 'tree' },
+          ];
+        case 'tree-app':
+          return [
+            {
+              name: 'index.ts',
+              hash: 'blob-index',
+              mode: '100644',
+              type: 'blob',
+            },
+            {
+              name: 'config.json',
+              hash: 'blob-config',
+              mode: '100644',
+              type: 'blob',
+            },
+          ];
+        default:
+          return [
+            {
+              name: 'unused',
+              hash: 'blob-unused',
+              mode: '100644',
+              type: 'blob',
+            },
+          ];
+      }
+    });
+    const provider = createProvider({
+      get: vi.fn().mockResolvedValue({ readCommit, readTree }),
+    });
+    const source = {
+      owner: 'john_pork-ci',
+      repo: 'example',
+      sha: 'commit-sha',
+      providerData: { namespace: 'john_pork-ci' },
+    };
+
+    await expect(
+      provider.listTreeBlobs(source, [
+        'packages/app/config.json',
+        'bun.lock',
+        'packages/app/index.ts',
+        'packages/app/index.ts',
+        'packages/missing/input.ts',
+      ])
+    ).resolves.toEqual([
+      { path: 'bun.lock', sha: 'blob-lock' },
+      { path: 'packages/app/index.ts', sha: 'blob-index' },
+      { path: 'packages/app/config.json', sha: 'blob-config' },
+    ]);
+    expect(readTree).toHaveBeenCalledTimes(3);
+    expect(readTree.mock.calls.map(([hash]) => hash)).toEqual([
+      'root-tree',
+      'tree-packages',
+      'tree-app',
+    ]);
+  });
+
   it.each([
     ['commit read fails', true],
     ['tree read fails', false],
