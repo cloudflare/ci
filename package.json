@@ -52,7 +52,7 @@
     "prepublishOnly": "pnpm test && pnpm typecheck && pnpm lint && pnpm format:check"
   },
   "dependencies": {
-    "@cloudflare/sandbox": "0.12.1",
+    "@cloudflare/sandbox": "^0.12.14",
     "zod": "^4.4.3"
   },
   "devDependencies": {

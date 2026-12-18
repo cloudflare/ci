@@ -6,8 +6,8 @@ settings:
 
 dependencies:
   '@cloudflare/sandbox':
-    specifier: 0.12.1
-    version: 0.12.1
+    specifier: ^0.12.14
+    version: 0.12.14
   zod:
     specifier: ^4.4.3
     version: 4.4.3
@@ -52,8 +52,8 @@ packages:
     engines: {node: '>=22.0.0'}
     dev: true
 
-  /@cloudflare/sandbox@0.12.1:
-    resolution: {integrity: sha512-P1ZmNDLYtuEY1ZUcAx0OgTol98VqS617LGd4nf1RTOjSV2yHLDAp59NI36/gg3/pxkHPgmAEyFIjH/ie8FoA7g==}
+  /@cloudflare/sandbox@0.12.14:
+    resolution: {integrity: sha512-Y+QaTgYtK3tfu2mz7q3Egn9Yzo1gFlmM5/+0tqHaXuXZBuPfEETQ1Dj4UeL/KWd+2KFefUlBdrLL6/uAMRUj9g==}
     peerDependencies:
       '@openai/agents': ^0.3.3
       '@opencode-ai/sdk': ^1.1.40
@@ -69,7 +69,7 @@ packages:
       '@cloudflare/containers': 0.3.7
       aws4fetch: 1.0.20
       capnweb: 0.8.0
-      hono: 4.13.0
+      hono: 4.13.27
     dev: false
 
   /@cloudflare/unenv-preset@2.16.1(unenv@2.0.0-rc.24)(workerd@1.20260730.1):
@@ -1401,8 +1401,8 @@ packages:
     dev: true
     optional: true
 
-  /hono@4.13.0:
-    resolution: {integrity: sha512-jhunvfHWxd7J5EFfSgH4xsYJzSe/lfqbUCxiyyeaQasUsXeEHXtzVid+7EOGByc5JnFa23SSFL3Y2RV/z1T+eQ==}
+  /hono@4.13.27:
+    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
     dev: false
 
